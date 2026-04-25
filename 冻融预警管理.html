@@ -1,0 +1,1635 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>冻融预警管理 - 生物样本库信息管理系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a9eff;
+            --primary-light: #e3f2fd;
+            --secondary-color: #7bdcb5;
+            --accent-color: #ff9e6d;
+            --warning-color: #ff6b6b;
+            --background-color: #f8fafc;
+            --surface-color: #ffffff;
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --border-color: #e2e8f0;
+            --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.06);
+            --shadow-medium: 0 6px 30px rgba(0, 0, 0, 0.1);
+            --border-radius: 16px;
+            --border-radius-sm: 10px;
+            --sidebar-width: 260px;
+            --header-height: 70px;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 侧边栏样式 */
+        aside.sidebar {
+            width: var(--sidebar-width);
+            background: var(--surface-color);
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .logo-area {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo i {
+            font-size: 2rem;
+        }
+
+        .nav-menu {
+            flex: 1;
+            padding: 24px 0;
+            overflow-y: auto;
+        }
+
+        .nav-item {
+            list-style: none;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 16px 24px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: var(--transition);
+            border-left: 4px solid transparent;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+        }
+
+        .nav-link i {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .submenu {
+            padding-left: 56px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .nav-item.active .submenu {
+            max-height: 500px;
+        }
+
+        .submenu .nav-link {
+            padding: 12px 24px;
+            font-size: 0.9rem;
+            border-left: none;
+        }
+
+        .submenu .nav-link:hover {
+            background-color: rgba(74, 158, 255, 0.1);
+        }
+
+        .user-area {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .user-info h4 {
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+
+        .user-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* 主内容区样式 */
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 24px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 20px 30px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title h1 {
+            font-size: 1.8rem;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .header-title p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 16px;
+        }
+
+        .header-action-btn {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .header-action-btn:hover {
+            background-color: var(--primary-light);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        /* 冻融预警管理主内容样式 */
+        .freeze-warning-content {
+            flex: 1;
+        }
+
+        .tabs-container {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-soft);
+            overflow: hidden;
+        }
+
+        .tab-navigation {
+            display: flex;
+            background: var(--primary-light);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 20px;
+        }
+
+        .tab-button {
+            padding: 18px 28px;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+
+        .tab-button:hover {
+            color: var(--primary-color);
+        }
+
+        .tab-button.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: var(--primary-color);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 主页面样式 */
+        .overview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .overview-title h2 {
+            font-size: 1.8rem;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .overview-title p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .overview-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .overview-stat-card {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+            display: flex;
+            align-items: center;
+            transition: var(--transition);
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .overview-stat-card.warning {
+            border-left-color: var(--warning-color);
+        }
+
+        .overview-stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .stat-icon-wrapper {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 20px;
+            font-size: 1.8rem;
+            color: white;
+            background: linear-gradient(135deg, var(--primary-color), #6bb1ff);
+        }
+
+        .stat-icon-wrapper.warning {
+            background: linear-gradient(135deg, var(--warning-color), #ff8e8e);
+        }
+
+        .stat-icon-wrapper.threshold {
+            background: linear-gradient(135deg, var(--secondary-color), #95e6c4);
+        }
+
+        .stat-icon-wrapper.notification {
+            background: linear-gradient(135deg, #a78bfa, #c4b5fd);
+        }
+
+        .overview-stat-info h3 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .overview-stat-info p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .chart-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .chart-card {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-header h3 {
+            font-size: 1.3rem;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        .warning-list {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 30px;
+        }
+
+        .warning-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .warning-list-header h3 {
+            font-size: 1.3rem;
+        }
+
+        .warning-list-header .badge {
+            background: var(--warning-color);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .warning-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .warning-table th {
+            text-align: left;
+            padding: 16px;
+            background: var(--primary-light);
+            color: var(--text-primary);
+            font-weight: 600;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .warning-table td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .warning-table tr:hover {
+            background: var(--primary-light);
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-badge.warning {
+            background: rgba(255, 107, 107, 0.1);
+            color: var(--warning-color);
+        }
+
+        .status-badge.normal {
+            background: rgba(123, 220, 181, 0.1);
+            color: var(--secondary-color);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: var(--border-radius-sm);
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #3a8eef;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--surface-color);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary-light);
+            border-color: var(--primary-color);
+        }
+
+        /* 子功能1样式 - 冻融次数记录 */
+        .record-section {
+            padding: 20px 0;
+        }
+
+        .record-form {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(74, 158, 255, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .record-history {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .history-table th {
+            text-align: left;
+            padding: 16px;
+            background: var(--primary-light);
+            color: var(--text-primary);
+            font-weight: 600;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .history-table td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .history-table tr:hover {
+            background: var(--primary-light);
+        }
+
+        /* 子功能3样式 - 预警通知 */
+        .notification-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .notification-item {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow-soft);
+            border-left: 4px solid var(--warning-color);
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            transition: var(--transition);
+        }
+
+        .notification-item:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .notification-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 107, 107, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--warning-color);
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+        }
+
+        .notification-time {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .notification-message {
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .notification-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.85rem;
+        }
+
+        /* Modal弹窗样式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--surface-color);
+            border-radius: var(--border-radius);
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-medium);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            padding: 24px 30px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.4rem;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            background: var(--primary-light);
+            color: var(--primary-color);
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .modal-footer {
+            padding: 20px 30px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 20px 0;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .chart-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            aside.sidebar {
+                transform: translateX(-100%);
+            }
+            main {
+                margin-left: 0;
+            }
+            .tab-navigation {
+                flex-direction: column;
+                padding: 0;
+            }
+            .tab-button {
+                padding: 15px 20px;
+                text-align: left;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .tab-button.active::after {
+                left: 0;
+                right: auto;
+                width: 4px;
+                height: 100%;
+                border-radius: 0;
+            }
+            .overview-stats {
+                grid-template-columns: 1fr;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .header-actions {
+                flex-direction: column;
+                width: 100%;
+                margin-top: 15px;
+            }
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .action-buttons {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏导航 -->
+    <aside class="sidebar">
+        <div class="logo-area">
+            <div class="logo">
+                <i class="fas fa-dna"></i>
+                <span>样本库系统</span>
+            </div>
+        </div>
+        <nav>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="./dashboard.html" class="nav-link">
+                        <i class="fas fa-home"></i>
+                        <span>仪表板</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="./样本入库管理.html" class="nav-link">
+                        <i class="fas fa-inbox"></i>
+                        <span>样本入库</span>
+                        <i class="fas fa-chevron-down ml-auto"></i>
+                    </a>
+                    <ul class="submenu">
+                        <li class="nav-item">
+                            <a href="./样本入库管理.html#1" class="nav-link">单支录入</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="./样本入库管理.html#2" class="nav-link">批量导入</a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a href="./样本存储定位.html" class="nav-link">
+                        <i class="fas fa-search-location"></i>
+                        <span>存储定位</span>
+                        <i class="fas fa-chevron-down ml-auto"></i>
+                    </a>
+                    <ul class="submenu">
+                        <li class="nav-item">
+                            <a href="./样本存储定位.html#1" class="nav-link">位置选择</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="./样本存储定位.html#2" class="nav-link">网格展示</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="./样本存储定位.html#3" class="nav-link">取样路径</a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a href="./样本出库管理.html" class="nav-link">
+                        <i class="fas fa-outdent"></i>
+                        <span>样本出库</span>
+                    </a>
+                </li>
+                <li class="nav-item active">
+                    <a href="./冻融预警管理.html" class="nav-link active">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>冻融预警</span>
+                        <i class="fas fa-chevron-down ml-auto"></i>
+                    </a>
+                    <ul class="submenu">
+                        <li class="nav-item">
+                            <a href="#1" class="nav-link" onclick="showModule('1'); return false;">次数记录</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#2" class="nav-link" onclick="showModule('2'); return false;">阈值设置</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#3" class="nav-link" onclick="showModule('3'); return false;">预警通知</a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a href="./样本追踪管理.html" class="nav-link">
+                        <i class="fas fa-satellite-dish"></i>
+                        <span>样本追踪</span>
+                        <i class="fas fa-chevron-down ml-auto"></i>
+                    </a>
+                    <ul class="submenu">
+                        <li class="nav-item">
+                            <a href="./样本追踪管理.html#1" class="nav-link">样本归还</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="./样本追踪管理.html#2" class="nav-link">消耗记录</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="./样本追踪管理.html#3" class="nav-link">废弃记录</a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a href="./库存盘点管理.html" class="nav-link">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>库存盘点</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="./效期管理.html" class="nav-link">
+                        <i class="fas fa-clock"></i>
+                        <span>效期管理</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="./操作日志管理.html" class="nav-link">
+                        <i class="fas fa-history"></i>
+                        <span>操作日志</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="./统计报表管理.html" class="nav-link">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>统计报表</span>
+                        <i class="fas fa-chevron-down ml-auto"></i>
+                    </a>
+                    <ul class="submenu">
+                        <li class="nav-item">
+                            <a href="./统计报表管理.html#1" class="nav-link">使用报表</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="./统计报表管理.html#2" class="nav-link">库存报表</a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a href="./系统设置.html" class="nav-link">
+                        <i class="fas fa-cog"></i>
+                        <span>系统设置</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="user-area">
+            <div class="user-avatar">RD</div>
+            <div class="user-info">
+                <h4>研发部</h4>
+                <p>系统管理员</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main>
+        <header>
+            <div class="header-title">
+                <h1>冻融预警管理</h1>
+                <p>监控样本冻融次数，防止样本因过多冻融而失效</p>
+            </div>
+            <div class="header-actions">
+                <button class="header-action-btn" onclick="showModule('3')">
+                    <i class="fas fa-bell"></i>
+                    <span>预警通知</span>
+                </button>
+                <button class="header-action-btn">
+                    <i class="fas fa-question-circle"></i>
+                    <span>帮助</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="freeze-warning-content">
+            <!-- Tab标签页容器 -->
+            <div class="tabs-container">
+                <div class="tab-navigation">
+                    <button class="tab-button tab-btn-0 active" onclick="switchTab('0')">预警概览</button>
+                    <button class="tab-button tab-btn-1" onclick="switchTab('1')">冻融次数记录</button>
+                    <button class="tab-button tab-btn-3" onclick="switchTab('3')">预警通知</button>
+                </div>
+                
+                <!-- 主页面内容 -->
+                <div id="tab-0" class="tab-content active">
+                    <div class="overview-header">
+                        <div class="overview-title">
+                            <h2>冻融预警概览</h2>
+                            <p>实时监控样本冻融状态，及时处理预警信息</p>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" onclick="showModule('1')">
+                                <i class="fas fa-plus-circle"></i>
+                                记录冻融次数
+                            </button>
+                            <button class="btn btn-secondary" onclick="showModule('2')">
+                                <i class="fas fa-cog"></i>
+                                阈值设置
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overview-stats">
+                        <div class="overview-stat-card warning">
+                            <div class="stat-icon-wrapper warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="overview-stat-info">
+                                <h3>23</h3>
+                                <p>预警中样本</p>
+                            </div>
+                        </div>
+                        <div class="overview-stat-card">
+                            <div class="stat-icon-wrapper">
+                                <i class="fas fa-sync-alt"></i>
+                            </div>
+                            <div class="overview-stat-info">
+                                <h3>5.2</h3>
+                                <p>平均冻融次数</p>
+                            </div>
+                        </div>
+                        <div class="overview-stat-card">
+                            <div class="stat-icon-wrapper threshold">
+                                <i class="fas fa-sliders-h"></i>
+                            </div>
+                            <div class="overview-stat-info">
+                                <h3>10</h3>
+                                <p>当前阈值设置</p>
+                            </div>
+                        </div>
+                        <div class="overview-stat-card">
+                            <div class="stat-icon-wrapper notification">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="overview-stat-info">
+                                <h3>156</h3>
+                                <p>本月预警通知</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-section">
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>冻融次数分布 (2026年4月)</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="freezeThawChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-header">
+                                <h3>预警样本类型分布</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="warningTypeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="warning-list">
+                        <div class="warning-list-header">
+                            <h3>近期预警样本</h3>
+                            <span class="badge">23 个样本</span>
+                        </div>
+                        <table class="warning-table">
+                            <thead>
+                                <tr>
+                                    <th>样本ID</th>
+                                    <th>样本类型</th>
+                                    <th>冻融次数</th>
+                                    <th>阈值</th>
+                                    <th>状态</th>
+                                    <th>最后操作时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>SP-2026-0423-001</td>
+                                    <td>血液样本</td>
+                                    <td>12</td>
+                                    <td>10</td>
+                                    <td><span class="status-badge warning">预警中</span></td>
+                                    <td>2026-04-23 15:30</td>
+                                    <td>
+                                        <button class="btn btn-secondary btn-sm" onclick="showModule('1')">查看详情</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>SP-2026-0422-045</td>
+                                    <td>组织样本</td>
+                                    <td>11</td>
+                                    <td>10</td>
+                                    <td><span class="status-badge warning">预警中</span></td>
+                                    <td>2026-04-22 11:20</td>
+                                    <td>
+                                        <button class="btn btn-secondary btn-sm" onclick="showModule('1')">查看详情</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>SP-2026-0421-128</td>
+                                    <td>细胞样本</td>
+                                    <td>10</td>
+                                    <td>10</td>
+                                    <td><span class="status-badge warning">预警中</span></td>
+                                    <td>2026-04-21 09:45</td>
+                                    <td>
+                                        <button class="btn btn-secondary btn-sm" onclick="showModule('1')">查看详情</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>SP-2026-0420-256</td>
+                                    <td>DNA样本</td>
+                                    <td>9</td>
+                                    <td>10</td>
+                                    <td><span class="status-badge normal">正常</span></td>
+                                    <td>2026-04-20 16:15</td>
+                                    <td>
+                                        <button class="btn btn-secondary btn-sm" onclick="showModule('1')">查看详情</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>SP-2026-0419-089</td>
+                                    <td>RNA样本</td>
+                                    <td>8</td>
+                                    <td>10</td>
+                                    <td><span class="status-badge normal">正常</span></td>
+                                    <td>2026-04-19 14:30</td>
+                                    <td>
+                                        <button class="btn btn-secondary btn-sm" onclick="showModule('1')">查看详情</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 子功能1：冻融次数记录 -->
+                <div id="tab-1" class="tab-content">
+                    <div class="record-section">
+                        <h2 style="margin-bottom: 20px;">冻融次数记录</h2>
+                        <p style="color: var(--text-secondary); margin-bottom: 30px;">记录样本的冻融次数，确保每次取用样本时都能准确更新冻融次数。</p>
+                        
+                        <div class="record-form">
+                            <h3 style="margin-bottom: 24px; color: var(--text-primary);">新增冻融记录</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="sampleId"><i class="fas fa-fingerprint"></i> 样本ID</label>
+                                    <input type="text" id="sampleId" class="form-control" placeholder="请输入样本唯一标识">
+                                </div>
+                                <div class="form-group">
+                                    <label for="freezeThawCount"><i class="fas fa-sync-alt"></i> 当前冻融次数</label>
+                                    <input type="number" id="freezeThawCount" class="form-control" value="1" min="1">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="operationTime"><i class="fas fa-calendar-alt"></i> 操作时间</label>
+                                <input type="datetime-local" id="operationTime" class="form-control" value="2026-04-23T19:55">
+                            </div>
+                            <div class="form-group">
+                                <label for="operator"><i class="fas fa-user"></i> 操作人员</label>
+                                <input type="text" id="operator" class="form-control" value="研发部-管理员" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="notes"><i class="fas fa-sticky-note"></i> 备注</label>
+                                <textarea id="notes" class="form-control" rows="3" placeholder="请输入操作备注（可选）"></textarea>
+                            </div>
+                            <div class="action-buttons">
+                                <button class="btn btn-primary" onclick="recordFreezeThaw()">
+                                    <i class="fas fa-save"></i>
+                                    保存记录
+                                </button>
+                                <button class="btn btn-secondary" onclick="resetForm()">
+                                    <i class="fas fa-redo"></i>
+                                    重置
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="record-history">
+                            <h3 style="margin-bottom: 20px; color: var(--text-primary);">冻融记录历史</h3>
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>记录ID</th>
+                                        <th>样本ID</th>
+                                        <th>冻融次数</th>
+                                        <th>操作时间</th>
+                                        <th>操作人员</th>
+                                        <th>状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>FR-20260423-001</td>
+                                        <td>SP-2026-0423-001</td>
+                                        <td>12</td>
+                                        <td>2026-04-23 15:30</td>
+                                        <td>研发部-管理员</td>
+                                        <td><span class="status-badge warning">已预警</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>FR-20260422-045</td>
+                                        <td>SP-2026-0422-045</td>
+                                        <td>11</td>
+                                        <td>2026-04-22 11:20</td>
+                                        <td>研发部-张明</td>
+                                        <td><span class="status-badge warning">已预警</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>FR-20260421-128</td>
+                                        <td>SP-2026-0421-128</td>
+                                        <td>10</td>
+                                        <td>2026-04-21 09:45</td>
+                                        <td>研发部-李华</td>
+                                        <td><span class="status-badge warning">已预警</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>FR-20260420-256</td>
+                                        <td>SP-2026-0420-256</td>
+                                        <td>9</td>
+                                        <td>2026-04-20 16:15</td>
+                                        <td>研发部-王伟</td>
+                                        <td><span class="status-badge normal">正常</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>FR-20260419-089</td>
+                                        <td>SP-2026-0419-089</td>
+                                        <td>8</td>
+                                        <td>2026-04-19 14:30</td>
+                                        <td>研发部-管理员</td>
+                                        <td><span class="status-badge normal">正常</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 子功能3：预警通知 -->
+                <div id="tab-3" class="tab-content">
+                    <div style="margin-bottom: 30px;">
+                        <h2 style="margin-bottom: 10px;">预警通知</h2>
+                        <p style="color: var(--text-secondary);">当冻融次数超过阈值时，系统触发预警通知，提醒用户采取相应措施。</p>
+                    </div>
+
+                    <div class="notification-list">
+                        <div class="notification-item">
+                            <div class="notification-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <div class="notification-title">样本冻融次数超限预警</div>
+                                    <div class="notification-time">2026-04-23 15:30</div>
+                                </div>
+                                <div class="notification-message">
+                                    样本 SP-2026-0423-001（血液样本）的冻融次数已达到12次，超过预设阈值10次。建议立即停止使用该样本或联系样本管理员处理。
+                                </div>
+                                <div class="notification-actions">
+                                    <button class="btn btn-primary btn-sm" onclick="showModule('1')">
+                                        <i class="fas fa-eye"></i> 查看详情
+                                    </button>
+                                    <button class="btn btn-secondary btn-sm" onclick="markAsRead('notification1')">
+                                        <i class="fas fa-check"></i> 标记已读
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="notification-item">
+                            <div class="notification-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <div class="notification-title">样本冻融次数超限预警</div>
+                                    <div class="notification-time">2026-04-22 11:20</div>
+                                </div>
+                                <div class="notification-message">
+                                    样本 SP-2026-0422-045（组织样本）的冻融次数已达到11次，超过预设阈值10次。该样本已接近失效临界值。
+                                </div>
+                                <div class="notification-actions">
+                                    <button class="btn btn-primary btn-sm" onclick="showModule('1')">
+                                        <i class="fas fa-eye"></i> 查看详情
+                                    </button>
+                                    <button class="btn btn-secondary btn-sm" onclick="markAsRead('notification2')">
+                                        <i class="fas fa-check"></i> 标记已读
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="notification-item">
+                            <div class="notification-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <div class="notification-title">样本冻融次数超限预警</div>
+                                    <div class="notification-time">2026-04-21 09:45</div>
+                                </div>
+                                <div class="notification-message">
+                                    样本 SP-2026-0421-128（细胞样本）的冻融次数已达到10次，达到预设阈值10次。请注意监控该样本状态。
+                                </div>
+                                <div class="notification-actions">
+                                    <button class="btn btn-primary btn-sm" onclick="showModule('1')">
+                                        <i class="fas fa-eye"></i> 查看详情
+                                    </button>
+                                    <button class="btn btn-secondary btn-sm" onclick="markAsRead('notification3')">
+                                        <i class="fas fa-check"></i> 标记已读
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="notification-item">
+                            <div class="notification-icon">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <div class="notification-title">冻融阈值更新通知</div>
+                                    <div class="notification-time">2026-04-20 10:15</div>
+                                </div>
+                                <div class="notification-message">
+                                    系统管理员已将冻融阈值从8次更新为10次。请及时调整样本管理策略。
+                                </div>
+                                <div class="notification-actions">
+                                    <button class="btn btn-secondary btn-sm" onclick="showModule('2')">
+                                        <i class="fas fa-cog"></i> 查看设置
+                                    </button>
+                                    <button class="btn btn-secondary btn-sm" onclick="markAsRead('notification4')">
+                                        <i class="fas fa-check"></i> 标记已读
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="notification-item">
+                            <div class="notification-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <div class="notification-title">月度冻融统计报告</div>
+                                    <div class="notification-time">2026-04-01 09:00</div>
+                                </div>
+                                <div class="notification-message">
+                                    2026年3月共有156次冻融操作，其中23次触发预警。请关注高频冻融样本的管理。
+                                </div>
+                                <div class="notification-actions">
+                                    <button class="btn btn-secondary btn-sm" onclick="markAsRead('notification5')">
+                                        <i class="fas fa-check"></i> 标记已读
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>生物样本库信息管理系统 © 2026 版权所有 | 确保样本数据安全，助力生命科学研究</p>
+        </footer>
+    </main>
+
+    <!-- 子功能2：阈值设置 Modal弹窗 -->
+    <div id="modal-2" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-sliders-h"></i> 阈值设置</h3>
+                <button class="modal-close" onclick="closeModal('2')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="color: var(--text-secondary); margin-bottom: 24px;">设置冻融次数的预设阈值，当冻融次数超过阈值时触发预警通知。</p>
+                
+                <div class="form-group">
+                    <label for="thresholdValue"><i class="fas fa-exclamation-circle"></i> 冻融阈值</label>
+                    <div style="display: flex; align-items: center; gap: 20px;">
+                        <input type="range" id="thresholdSlider" min="1" max="20" value="10" class="form-control" style="flex: 1;" oninput="updateThresholdValue(this.value)">
+                        <input type="number" id="thresholdValue" class="form-control" value="10" min="1" max="20" style="width: 100px;" onchange="updateThresholdSlider(this.value)">
+                    </div>
+                    <div style="margin-top: 8px; font-size: 0.9rem; color: var(--text-secondary);">
+                        <span id="thresholdDescription">当前阈值：10次。当样本冻融次数超过10次时，系统将自动触发预警通知。</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-bell"></i> 预警通知方式</label>
+                    <div style="margin-top: 8px;">
+                        <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <input type="checkbox" checked> 系统内通知
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <input type="checkbox" checked> 邮件通知
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px;">
+                            <input type="checkbox"> 短信通知
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="notificationRecipients"><i class="fas fa-users"></i> 通知接收人</label>
+                    <input type="text" id="notificationRecipients" class="form-control" value="样本管理员,研发部负责人,质量管理员">
+                    <div style="margin-top: 8px; font-size: 0.9rem; color: var(--text-secondary);">
+                        多个接收人请用逗号分隔
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('2')">取消</button>
+                <button class="btn btn-primary" onclick="saveThresholdSettings()">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化侧边栏子菜单交互
+        document.addEventListener('DOMContentLoaded', function() {
+            const navItems = document.querySelectorAll('.nav-item:has(.fa-chevron-down)');
+            navItems.forEach(item => {
+                const link = item.querySelector('.nav-link');
+                link.addEventListener('click', function(e) {
+                    if (window.innerWidth > 768) {
+                        e.preventDefault();
+                        item.classList.toggle('active');
+                    }
+                });
+            });
+
+            // 初始化图表
+            initializeCharts();
+            
+            // 处理URL锚点
+            handleHashChange();
+            window.addEventListener('hashchange', handleHashChange);
+        });
+
+        // 处理URL锚点切换
+        function handleHashChange() {
+            const hash = window.location.hash.substring(1);
+            if (hash) {
+                showModule(hash);
+            }
+        }
+
+        // 标签页切换功能
+        function switchTab(moduleId) {
+            // 隐藏所有标签页内容
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            // 移除所有标签按钮的激活状态
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            // 显示选中的标签页
+            document.getElementById(`tab-${moduleId}`).classList.add('active');
+            // 激活对应的标签按钮
+            document.querySelector(`.tab-btn-${moduleId}`).classList.add('active');
+        }
+
+        // 显示弹窗
+        function showModal(moduleId) {
+            document.getElementById(`modal-${moduleId}`).classList.add('active');
+        }
+
+        // 关闭弹窗
+        function closeModal(moduleId) {
+            document.getElementById(`modal-${moduleId}`).classList.remove('active');
+        }
+
+        // 模块切换函数
+        function showModule(moduleId) {
+            if (moduleId === '1') switchTab('1');
+            else if (moduleId === '2') showModal('2');
+            else if (moduleId === '3') switchTab('3');
+            else if (moduleId === '0' || !moduleId) switchTab('0');
+            else throw new Error(`无效的模块id: ${moduleId}`);
+            
+            // 更新URL锚点
+            window.location.hash = moduleId;
+        }
+
+        // 初始化图表
+        function initializeCharts() {
+            // 冻融次数分布图
+            const freezeThawCtx = document.getElementById('freezeThawChart').getContext('2d');
+            new Chart(freezeThawCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['0-2次', '3-5次', '6-8次', '9-10次', '11+次'],
+                    datasets: [{
+                        label: '样本数量',
+                        data: [1250, 890, 420, 156, 23],
+                        backgroundColor: [
+                            '#7bdcb5',
+                            '#4a9eff',
+                            '#ff9e6d',
+                            '#ffb18d',
+                            '#ff6b6b'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `样本数量: ${context.raw}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.05)'
+                            },
+                            title: {
+                                display: true,
+                                text: '样本数量'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 预警样本类型分布图
+            const warningTypeCtx = document.getElementById('warningTypeChart').getContext('2d');
+            new Chart(warningTypeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['血液样本', '组织样本', '细胞样本', 'DNA样本', 'RNA样本'],
+                    datasets: [{
+                        data: [45, 30, 15, 7, 3],
+                        backgroundColor: [
+                            '#4a9eff',
+                            '#7bdcb5',
+                            '#ff9e6d',
+                            '#a78bfa',
+                            '#fbb6ce'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((context.raw / total) * 100);
+                                    return `${context.label}: ${context.raw}个 (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        // 记录冻融次数
+        function recordFreezeThaw() {
+            const sampleId = document.getElementById('sampleId').value;
+            const count = document.getElementById('freezeThawCount').value;
+            
+            if (!sampleId) {
+                alert('请输入样本ID');
+                return;
+            }
+            
+            alert(`已记录样本 ${sampleId} 的冻融次数为 ${count} 次`);
+            // 在实际应用中，这里应该发送数据到服务器
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('sampleId').value = '';
+            document.getElementById('freezeThawCount').value = '1';
+            document.getElementById('operationTime').value = '2026-04-23T19:55';
+            document.getElementById('notes').value = '';
+        }
+
+        // 更新阈值滑块值
+        function updateThresholdValue(value) {
+            document.getElementById('thresholdValue').value = value;
+            updateThresholdDescription(value);
+        }
+
+        // 更新阈值输入框值
+        function updateThresholdSlider(value) {
+            if (value < 1) value = 1;
+            if (value > 20) value = 20;
+            document.getElementById('thresholdSlider').value = value;
+            updateThresholdDescription(value);
+        }
+
+        // 更新阈值描述
+        function updateThresholdDescription(value) {
+            const desc = document.getElementById('thresholdDescription');
+            desc.textContent = `当前阈值：${value}次。当样本冻融次数超过${value}次时，系统将自动触发预警通知。`;
+        }
+
+        // 保存阈值设置
+        function saveThresholdSettings() {
+            const threshold = document.getElementById('thresholdValue').value;
+            alert(`阈值已更新为 ${threshold} 次`);
+            closeModal('2');
+            // 在实际应用中，这里应该发送数据到服务器
+        }
+
+        // 标记通知为已读
+        function markAsRead(notificationId) {
+            // 在实际应用中，这里应该更新服务器状态
+            alert('通知已标记为已读');
+        }
+    </script>
+</body>
+</html>
